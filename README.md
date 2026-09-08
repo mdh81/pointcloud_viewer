@@ -16,12 +16,12 @@ This project uses cmake presets to manage the build
 
 There are two configure presets: debug and release and they can be run this way
 
-`bash
+```bash 
 cmake --preset debug
-`
+```
 
 Once the build is configured with the configure preset, run the cmake build command manually. For instance, 
 
-`bash
+```bash
 cmake --build bld/debug --parallel 
-`
+```
