@@ -10,10 +10,4 @@ include(dependencies.cmake)
 
 set(CMAKE_CXX_STANDARD 26 REQUIRED)
 
-add_executable(pointcloud_viewer 
-    viewer.cpp)
-
-# Add dependencies
-target_link_libraries(pointcloud_viewer PRIVATE 
-    glm 
-    spdlog)
+add_subdirectory(src)
