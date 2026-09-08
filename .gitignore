@@ -1,2 +1,4 @@
 .cache
 bld
+CMakeUserPresets.json
+compile_commands.json
