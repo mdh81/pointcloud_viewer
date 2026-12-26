@@ -1,20 +1,20 @@
 #pragma once
 
-#include <cstdlib>
+#include <optional>
+#include <cstdint>
+#include "glm/vec4.hpp"
 
 namespace point_cloud_viewer {
 
     class Viewer {
-
         public:
             void start();
-            void handlePan();
-            void handleZoom();
-            void handleRotate();
-        
+            void draw() const;
+
         private:
-           uint16_t width{1024};
-           uint16_t height{768};
+            inline static std::optional<uint64_t> emscriptenWebGlContext;
+            static constexpr glm::vec4 BackgroundColor{0x25 / 255., 0x22 / 255.F, 0x21 / 255.F, 1.F};
+            void initGl();
     };
 
 }

@@ -25,6 +25,32 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release"
             }
+        },
+        {
+            "name": "web",
+            "inherits": "release",
+            "toolchainFile": "${sourceDir}/sdk/emsdk/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+            "cacheVariables": {
+                "EXE_TARGET": {
+                    "type": "string",
+                    "value": "pointcloudviewer.html"
+                }
+            }
+        },
+        {
+            "name": "web-debug",
+            "inherits": ["debug", "web"]
         }
+    ],
+
+    "buildPresets": [
+        {
+            "name": "web",
+            "configurePreset": "web"
+        },
+        {
+            "name": "web-debug",
+            "configurePreset": "web-debug"
+        } 
     ]
 }
