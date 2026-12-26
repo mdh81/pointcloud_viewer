@@ -1,3 +1,4 @@
 /sdk/
 /bld/
 compile_commands.json
+.cache
