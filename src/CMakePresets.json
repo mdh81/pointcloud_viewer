@@ -33,7 +33,7 @@
             "cacheVariables": {
                 "EXE_TARGET": {
                     "type": "string",
-                    "value": "pointcloudviewer.html"
+                    "value": "pointcloudviewer"
                 }
             }
         },

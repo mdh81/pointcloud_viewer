@@ -9,14 +9,18 @@ if (NOT EMSCRIPTEN)
     message(FATAL_ERROR "This project is only supported on Emscripten")
 endif()
 
-set(pc_exe pointcloud_viewer)
+if (NOT DEFINED EXE_TARGET)
+    set(pc_exe pointcloud_viewer)
+else()
+    set(pc_exe ${EXE_TARGET})
+endif()
 
-file(GLOB srcs "*.cpp")
-
-add_executable(
-    ${pc_exe}
-    ${srcs}
+file(GLOB srcs CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.cpp"
 )
+
+add_executable(${pc_exe} ${srcs})
 
 # All dependencies need to be built with pthread enabled, otherwise
 # wasm linker will error out
@@ -47,6 +51,14 @@ set_target_properties(
     PROPERTIES
     LINK_DEPENDS ${CMAKE_SOURCE_DIR}/html/shell.html
     LINK_FLAGS "--shell-file ${CMAKE_SOURCE_DIR}/html/shell.html"
+)
+
+target_link_options(
+    ${pc_exe}
+    PRIVATE
+    "SHELL:--embed-file '${CMAKE_SOURCE_DIR}/shaders@/shaders'"
+    # @ is the separator. The part before @ is the path on the source
+    # and the second part is path in the virtual file system
 )
 
 # Add dependencies
