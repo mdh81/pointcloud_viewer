@@ -2,7 +2,7 @@
 
 WebGL-based point cloud viewer
 
-### Design Philospohy
+### Design Philosophy
 
 - Focus on core functionality -- use dependencies for everything else
 - Radically simple code 
@@ -19,3 +19,14 @@ There are two configure presets: `web` and `web-debug` and they can be run this 
 cmake --preset web-debug
 cmake --build --preset web-debug --parallel 
 ```
+
+### Run
+
+For running the debug build do
+
+```bash
+emrun --serve-root . --browser chromimum bld/web-debug/pointcloudviewer.html
+```
+
+Chrome, try as I may, will not allow stepping through the c++ sources in dev tools, but chromium does. Omitting --browser will launch
+app in default browser
