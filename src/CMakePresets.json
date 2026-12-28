@@ -33,13 +33,19 @@
             "cacheVariables": {
                 "EXE_TARGET": {
                     "type": "string",
-                    "value": "pointcloudviewer"
+                    "value": "index"
                 }
             }
         },
         {
             "name": "web-debug",
-            "inherits": ["debug", "web"]
+            "inherits": ["debug", "web"],
+            "cacheVariables": {
+            "EXE_TARGET": {
+                    "type": "string",
+                    "value": "pointcloudviewer"
+                }
+            }
         }
     ],
 
