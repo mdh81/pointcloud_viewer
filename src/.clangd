@@ -1,6 +1,7 @@
 If:
   PathMatch: '.*\.(cpp|h)'
 CompileFlags:
+  Remove: [-gsource-map]
   Add:
     - --target=wasm32-unknown-emscripten
     - --sysroot=../../sdk/emsdk/upstream/emscripten/cache/sysroot
