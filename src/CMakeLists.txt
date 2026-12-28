@@ -10,15 +10,26 @@ if (NOT EMSCRIPTEN)
 endif()
 
 if (NOT DEFINED EXE_TARGET)
-    set(pc_exe pointcloud_viewer)
+    set(pc_exe pointcloudviewer)
 else()
     set(pc_exe ${EXE_TARGET})
 endif()
 
+# Add dependencies
+include(${CMAKE_SOURCE_DIR}/cmake/dependencies.cmake)
+
 file(GLOB srcs CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.cpp"
+    # CONFIGURE_DEPENDS makes configure dependent on glob expression
+    # so cmake --build reruns configure to pickup new source files
 )
+
+# Add debug options
+if (${CMAKE_BUILD_TYPE} STREQUAL "Debug")
+    message(STATUS "Setting emscripten debug flags")
+    include(${CMAKE_SOURCE_DIR}/cmake/debug.cmake)
+endif()
 
 add_executable(${pc_exe} ${srcs})
 
@@ -61,8 +72,6 @@ target_link_options(
     # and the second part is path in the virtual file system
 )
 
-# Add dependencies
-include(${CMAKE_SOURCE_DIR}/cmake/dependencies.cmake)
 target_link_libraries(
     ${pc_exe} 
     PRIVATE 
@@ -71,7 +80,11 @@ target_link_libraries(
 )
 
 # Setup clangd
+# nvim expects compile_commands.json in the repo root 
+set(src_cmd_file ${CMAKE_BINARY_DIR}/compile_commands.json)
+set(dst_cmd_file ${CMAKE_SOURCE_DIR}/compile_commands.json)
 execute_process(
     COMMAND
-    ln -s ${CMAKE_BINARY_DIR}/compile_commands.json ${CMAKE_SOURCE_DIR}/
+    ln -fs ${src_cmd_file} ${dst_cmd_file}
+    COMMAND_ERROR_IS_FATAL ANY
 )
