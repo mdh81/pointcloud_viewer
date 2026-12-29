@@ -14,6 +14,7 @@ namespace point_cloud_viewer {
     bool Viewer::initGl() {
         EmscriptenWebGLContextAttributes attrs;
         emscripten_webgl_init_context_attributes(&attrs); 
+        attrs.majorVersion = 2;
         attrs.depth = 1;
         attrs.stencil = 1;
         attrs.antialias = 1;
@@ -36,12 +37,13 @@ namespace point_cloud_viewer {
             spdlog::set_level(spdlog::level::err);
             spdlog::info("Starting point cloud viewer");
             if (initGl()) {
-                Shader{}.load();
-                emscripten_set_main_loop([]() {
-                    Viewer{}.draw(); 
-                }, UseBrowserRequestAnimationFrameCadence, SimulateInfiniteLoop);
-            } else {
-                spdlog::error("{}: Application failed to start", __PRETTY_FUNCTION__);
+                if (Shader{}.load()) {
+                    emscripten_set_main_loop([]() {
+                        Viewer{}.draw(); 
+                    }, UseBrowserRequestAnimationFrameCadence, SimulateInfiniteLoop);
+                } else {
+                    spdlog::error("{}: Failed to load shaders", __PRETTY_FUNCTION__);
+                }
             }
         }
     }
