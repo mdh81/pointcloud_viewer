@@ -48,7 +48,7 @@ target_link_options(
     PRIVATE 
     -sASSERTIONS=1
     -sFETCH=1
-    -sMAX_WEBGL_VERSION=2
+    -sMIN_WEBGL_VERSION=2
     --emrun
 )
 
@@ -77,6 +77,27 @@ target_link_libraries(
     PRIVATE 
     glm 
     spdlog
+)
+
+if (NOT EXISTS ${CMAKE_SOURCE_DIR}/shaders/point.vert OR 
+    NOT EXISTS ${CMAKE_SOURCE_DIR}/shaders/point.frag)
+    message(
+        FATAL_ERROR 
+        "${CMAKE_SOURCE_DIR}/shaders was expected to contain shaders"
+    )
+endif()
+
+# From https://tinyurl.com/mvujyznk
+set_target_properties(
+    ${pc_exe}
+    PROPERTIES
+    LINK_DEPENDS ${CMAKE_SOURCE_DIR}/shaders/point.vert
+)
+
+set_target_properties(
+    ${pc_exe}
+    PROPERTIES
+    LINK_DEPENDS ${CMAKE_SOURCE_DIR}/shaders/point.frag
 )
 
 # Setup clangd
