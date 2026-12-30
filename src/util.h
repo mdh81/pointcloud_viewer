@@ -64,17 +64,11 @@ namespace point_cloud_viewer {
         
         [[nodiscard]]
         operator bool() {
-            if (errc != GL_NO_ERROR) {
-                spdlog::error("WebGL error in {} at line {}. Gl error = {}", caller, lineNum, error());
-            }
             return errc == GL_NO_ERROR;
         }
 
     };
 
-    #define checkGlStatus() \
-        if (auto status = GlStatus{__PRETTY_FUNCTION__,__LINE__}; !status) return false 
-    
     #define checkGlError() \
         if (auto status = GlStatus{__PRETTY_FUNCTION__,__LINE__}; !status) { return std::unexpected<std::string>(status.error()); }
 
@@ -92,11 +86,11 @@ namespace point_cloud_viewer {
 
     #define VoidOrError std::expected<void, std::string>
 
-    #define callAndCheckError(func, args...) \
-        if (auto status = func(args); !status) { errRet(status); }
+    #define callAndCheckError(func, ...) \
+        if (auto status = func(__VA_ARGS__); !status) { errRet(status); }
 
-    #define callMemFuncAndCheckError(func, obj, args...) \
-        if (auto status = std::invoke(&func, obj); !status) { errRet(status); }
+    #define callMemFuncAndCheckError(func, obj, ...) \
+        if (auto status = std::invoke(&func, obj __VA_OPT__(,) __VA_ARGS__); !status) { errRet(status); }
 
     [[nodiscard]] inline std::string threadid() {
         // std::thread has a formatter specialization but it does not compile 

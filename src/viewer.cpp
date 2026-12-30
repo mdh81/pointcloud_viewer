@@ -61,7 +61,7 @@ namespace point_cloud_viewer {
         if (useDemoData) {
             auto status = demoData->draw(glm::mat4{}, glm::mat4{});
             if (!status) {
-                spdlog::error("Failed to draw demo point cloud. Error : {}", status.error());
+                spdlog::error("Failed to draw demo point cloud. Review prior error messages");
             }
         }
     }
