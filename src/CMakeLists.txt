@@ -43,6 +43,7 @@ include(${CMAKE_SOURCE_DIR}/cmake/dependencies.cmake)
 file(GLOB srcs CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/pointcloud/*.cpp"
     # CONFIGURE_DEPENDS makes configure dependent on glob expression
     # so cmake --build reruns configure to pickup new source files
 )
@@ -88,16 +89,9 @@ if (NOT EXISTS ${CMAKE_SOURCE_DIR}/shaders/point.vert OR
 endif()
 
 # From https://tinyurl.com/mvujyznk
-set_target_properties(
-    ${pc_exe}
-    PROPERTIES
-    LINK_DEPENDS ${CMAKE_SOURCE_DIR}/shaders/point.vert
-)
-
-set_target_properties(
-    ${pc_exe}
-    PROPERTIES
-    LINK_DEPENDS ${CMAKE_SOURCE_DIR}/shaders/point.frag
+set_property(TARGET ${pc_exe} APPEND PROPERTY LINK_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/point.vert"
+    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/point.frag"
 )
 
 # Setup clangd
