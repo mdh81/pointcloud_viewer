@@ -7,6 +7,8 @@
 #include "glm/vec4.hpp"
 #include "glm/vec3.hpp"
 #include "GL/gl.h"
+#include "shaders/shader.h"
+#include "pointcloud/demo.h"
 
 namespace point_cloud_viewer {
 
@@ -21,12 +23,12 @@ namespace point_cloud_viewer {
             inline static std::vector<glm::vec4> points;
             inline static bool useDemoData{true};
             inline static std::optional<std::jthread> worker; 
-            inline static std::atomic<bool> dataReady{};
-            bool dataUploaded{};
+            inline static Shader shader;
+            inline static std::optional<DemoPointCloud> demoData;
+            inline static std::atomic<bool> dataReady;
             GLuint vao;
             [[nodiscard]] bool initGl();
             void generateDemoData();
-            bool sendToGpu();
     };
 
 }

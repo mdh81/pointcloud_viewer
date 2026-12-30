@@ -1,12 +1,11 @@
 #pragma once
 
 #include "gl/GL.h"
-#include "glm/geometric.hpp"
 #include "spdlog/spdlog.h"
 #include "glm/glm.hpp"
+#include <expected>
 #include <format>
-#include <random>
-#include <ranges>
+#include <optional>
 #include <thread>
 
 inline constexpr const char* Int3VecFormatString{"{} {} {}"};
@@ -36,39 +35,68 @@ namespace point_cloud_viewer {
 
     struct GlStatus {
         GLenum errc;
+        std::optional<std::string> msg;
+        std::string_view caller;
+        uint32_t lineNum;
         
-        GlStatus() 
-        : errc(glGetError()) {
+        GlStatus(std::string_view const& caller, uint32_t lineNum) 
+        : errc(glGetError())
+        , caller(caller)
+        , lineNum(lineNum) {
         }
-        
-        [[nodiscard]] bool operator()(std::string_view caller, uint32_t lineNum) const {
-            auto toStr = [&]() {
-                std::string msg;
-                switch (errc) {
-                    case GL_INVALID_ENUM:
-                        msg = "Invalid enum";
-                        break;
-                    case GL_INVALID_VALUE:
-                        msg = "Invalid value";
-                        break;
-                    case GL_INVALID_OPERATION:
-                        msg = "Invalid operation";
-                        break;
-                    default:
-                        msg = std::format("Webgl error. Error code = {}", errc);
-                    }
-                return msg;
-            };
-            if (errc != GL_NO_ERROR) {
-                spdlog::error("WebGL error in {} at line {}. Gl error = {}", caller, lineNum, toStr());
-                return false;
+
+        std::string error() {
+            switch (errc) {
+                case GL_INVALID_ENUM:
+                    msg = "Invalid enum";
+                    break;
+                case GL_INVALID_VALUE:
+                    msg = "Invalid value";
+                    break;
+                case GL_INVALID_OPERATION:
+                    msg = "Invalid operation";
+                    break;
+                default:
+                    msg = std::format("Webgl error. Error code = {}", errc);
             }
-            return true;
+            return *msg;
         }
+        
+        [[nodiscard]]
+        operator bool() {
+            if (errc != GL_NO_ERROR) {
+                spdlog::error("WebGL error in {} at line {}. Gl error = {}", caller, lineNum, error());
+            }
+            return errc == GL_NO_ERROR;
+        }
+
     };
 
     #define checkGlStatus() \
-        if (auto status = GlStatus{}(__PRETTY_FUNCTION__,__LINE__); !status) return status
+        if (auto status = GlStatus{__PRETTY_FUNCTION__,__LINE__}; !status) return false 
+    
+    #define checkGlError() \
+        if (auto status = GlStatus{__PRETTY_FUNCTION__,__LINE__}; !status) { return std::unexpected<std::string>(status.error()); }
+
+    #define glCall(glFunc, args...) \
+        glFunc(args); \
+        checkGlError()
+
+    #define glGetCall(glFunc, var, args...) \
+        auto var = glFunc(args); \
+        checkGlError()
+
+    #define errRet(status) \
+        spdlog::error("{}:{} Error = {}", __PRETTY_FUNCTION__, __LINE__, status.error()); \
+        return std::unexpected{status.error()}
+
+    #define VoidOrError std::expected<void, std::string>
+
+    #define callAndCheckError(func, args...) \
+        if (auto status = func(args); !status) { errRet(status); }
+
+    #define callMemFuncAndCheckError(func, obj, args...) \
+        if (auto status = std::invoke(&func, obj); !status) { errRet(status); }
 
     [[nodiscard]] inline std::string threadid() {
         // std::thread has a formatter specialization but it does not compile 
@@ -78,64 +106,4 @@ namespace point_cloud_viewer {
         return oss.str();
     }
 
-    struct Plane {
-        glm::vec3 normal;
-        glm::vec3 origin;
-        uint32_t numPoints;
-        uint32_t sideLength;
-        std::default_random_engine engine{std::random_device{}()};
-        std::vector<glm::vec4> points;
-
-        Plane(glm::vec3 const& point, glm::vec3 const& normal, 
-              uint32_t numPoints = 1'000U, uint32_t sideLength = 10U) 
-        : numPoints{numPoints}
-        , sideLength{sideLength} {
-            this->normal /= glm::length(normal);
-        }
-        
-        void operator()() {
-            spdlog::info("{}: Generating plane in background thread {}", 
-                    __PRETTY_FUNCTION__, threadid());
-            glm::vec3 u {-normal[1], normal[0], 0};
-            glm::vec3 v;
-            if (u.x == 0 && u.y == 0 && u.z == 0) {
-                u = glm::vec3{0, 1, 0};
-                v = glm::vec3{1, 0, 0};
-            } else {
-                v = glm::cross(u, normal);
-            }
-            spdlog::info("{}: Basis Vectors u = {} v = {}", __PRETTY_FUNCTION__, std::format("{}", u), std::format("{}", v));
-            std::uniform_real_distribution udist{0.F, sideLength * 1.F};
-            std::uniform_real_distribution vdist{0.F, sideLength * 1.F};
-            std::uniform_int_distribution<uint8_t> clrdist{0, 255};
-            auto clr{clrdist(engine) << 16 | clrdist(engine) << 8 | clrdist(engine)};
-            points.reserve(numPoints);
-            for (auto _ : std::views::indices(numPoints)) {
-                points.push_back(
-                        glm::vec4{origin + udist(engine) * u + vdist(engine) * v,
-                        std::bit_cast<float>(clr)});
-            }
-        }
-    };
-
 }
-
-template<>
-struct std::formatter<point_cloud_viewer::Plane> {
-    constexpr auto parse(auto& context) {
-        return context.begin();
-    }
-    auto format(point_cloud_viewer::Plane const& plane, auto& context) const {
-        if (plane.points.empty()) {
-            return std::format_to(context.out(), "Plane not constructed yet");
-        }
-        auto clrF = plane.points.back().w;
-        auto clrInt = std::bit_cast<int32_t>(clrF);
-        return std::format_to(
-                context.out(), "\n{}\n{}\nNum Points = {}\n{}",
-                std::format("Origin = {}", plane.origin),
-                std::format("Normal = {}", plane.normal),
-                plane.points.size(), 
-                std::format("Color = {}", glm::vec<3, int>{(clrInt >> 16) & 0xFF, (clrInt >> 8) & 0xFF, clrInt & 0xFF}));
-    }
-};

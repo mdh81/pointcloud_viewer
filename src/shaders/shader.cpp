@@ -3,6 +3,7 @@
 #include "GL/gl.h"
 #include "GLES3/gl3.h"
 #include "../util.h"
+#include <expected>
 #include <fstream>
 #include <string_view>
 
@@ -13,15 +14,13 @@ namespace point_cloud_viewer {
         static char Buffer[MaxBufferLength];
     }
 
-    bool Shader::load() {
-        if (!program) {
+    VoidOrError Shader::load() {
+        if (!prg) {
             srcs.vertSrc = read(params.parentDir/params.vertName);
             srcs.fragSrc = read(params.parentDir/params.fragName);
             return link();
-        } else {
-            spdlog::warn("{}: Shader was previously loaded", __PRETTY_FUNCTION__);
-            return true;
         }
+        return {};
     }
 
     std::string Shader::read(std::filesystem::path const& shaderSource) {
@@ -34,51 +33,44 @@ namespace point_cloud_viewer {
         return buffer;
     }
 
-    bool Shader::compile(Type const type) {
-        auto shaderId = glCreateShader(type == Type::Vertex ? 
+    VoidOrError Shader::compile(Type const type) {
+        glGetCall(glCreateShader, shaderId, type == Type::Vertex ? 
                 GL_VERTEX_SHADER : 
                 GL_FRAGMENT_SHADER);
         if (!shaderId) {
-            spdlog::error("{}: Failed to create {} shader", __PRETTY_FUNCTION__, type == Type::Vertex ? "Vertex" : "Fragment");
+            err.emplace(std::format("Failed to create {} shader", type == Type::Vertex ? "Vertex" : "Fragment"));
+            spdlog::error("{}: {} {}", __PRETTY_FUNCTION__, __LINE__, *err);
+            return std::unexpected{*err};
         }
         const char* vertShaderSource = type == Type::Vertex ? 
             srcs.vertSrc.c_str() :
             srcs.fragSrc.c_str();
-        glShaderSource(shaderId, 1, &vertShaderSource, nullptr);
-        glCompileShader(shaderId);
-        auto errorCode = glGetError();
+        glCall(glShaderSource, shaderId, 1, &vertShaderSource, nullptr);
+        glCall(glCompileShader, shaderId);
         GLint retCode{};
-        glGetShaderiv(shaderId, GL_COMPILE_STATUS, &retCode);
-        if (errorCode != GL_NO_ERROR || retCode != GL_TRUE) {
-            error(errorCode, shaderId, type);
-            return false;
+        glCall(glGetShaderiv, shaderId, GL_COMPILE_STATUS, &retCode);
+        if (retCode != GL_TRUE) {
+            return error(retCode, shaderId, type);
         } else if (type == Type::Vertex) { 
             params.vertId = shaderId;
         } else {
             params.fragId = shaderId;
         }
-        return true;
+        return {};
     }
 
-    bool Shader::link() {
-        if (compile(Type::Vertex) && compile(Type::Fragment)) {
-            program = glCreateProgram();
-            if (!program) {
-                spdlog::error("{}: Call to glCreateProgram failed", __PRETTY_FUNCTION__);
-                return false;
-            }
-            glAttachShader(*program, params.vertId);
-            checkGlStatus();
-            glAttachShader(*program, params.fragId);
-            checkGlStatus();
-            glLinkProgram(*program);
-            checkGlStatus();
-            return true;
-        }
-        return false;
+    VoidOrError Shader::link() {
+        callAndCheckError(compile, Type::Vertex);
+        callAndCheckError(compile, Type::Fragment);
+        glGetCall(glCreateProgram, progId);
+        prg.emplace(progId);
+        glCall(glAttachShader, progId, params.vertId);
+        glCall(glAttachShader, progId, params.fragId);
+        glCall(glLinkProgram, progId);
+        return {};
     }
 
-    void Shader::error(GLenum const errorCode, GLuint shaderId, Type const type) {
+    std::unexpected<std::string> Shader::error(GLenum const errorCode, GLuint shaderId, Type const type) {
         GLsizei bufferLen;
         glGetShaderInfoLog(shaderId, MaxBufferLength, &bufferLen, Buffer);
         std::string_view shaderLog{Buffer, static_cast<size_t>(bufferLen)};
@@ -86,6 +78,8 @@ namespace point_cloud_viewer {
                 __PRETTY_FUNCTION__,
                 (params.parentDir/(type == Type::Vertex ? params.vertName : params.fragName)).string(),
                 shaderLog);
+        err.emplace(shaderLog);
+        return std::unexpected{*err};
     }
 
 

@@ -1,4 +1,5 @@
 #pragma once
+#include "../util.h"
 #include "GL/gl.h"
 #include <filesystem>
 #include <string_view>
@@ -8,8 +9,8 @@ namespace point_cloud_viewer {
 
     class Shader {
         public:
-            [[nodiscard]] bool load();
-            [[nodiscard]] std::optional<GLuint> getProgram() const { return program; }
+            VoidOrError load();
+            [[nodiscard]] std::optional<GLuint> program() const { return prg; }
 
         private:
             struct Params {
@@ -30,10 +31,11 @@ namespace point_cloud_viewer {
             Params params;
             Source srcs;
             std::string read(std::filesystem::path const&);
-            bool compile(Type);
-            bool link();
-            void error(GLenum errorCode, GLuint shaderId, Type);
-            std::optional<GLuint> program; 
+            VoidOrError compile(Type);
+            VoidOrError link();
+            std::unexpected<std::string> error(GLenum errorCode, GLuint shaderId, Type);
+            std::optional<GLuint> prg; 
+            std::optional<std::string> err;
     };
 
 }
