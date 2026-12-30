@@ -1,3 +1,3 @@
-❌ Basic point shader 
-❌ Create PointCloud object 
+❌ Set matrices 
+❌ Draw 
 
