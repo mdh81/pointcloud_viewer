@@ -9,21 +9,16 @@ if (NOT EMSCRIPTEN)
     message(FATAL_ERROR "This project is only supported on Emscripten")
 endif()
 
+set(
+    CMAKE_EXECUTABLE_SUFFIX
+    ".html"
+)
+
 if (NOT DEFINED EXE_TARGET)
     set(pc_exe pointcloudviewer)
 else()
     set(pc_exe ${EXE_TARGET})
 endif()
-
-# Add dependencies
-include(${CMAKE_SOURCE_DIR}/cmake/dependencies.cmake)
-
-file(GLOB srcs CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.cpp"
-    # CONFIGURE_DEPENDS makes configure dependent on glob expression
-    # so cmake --build reruns configure to pickup new source files
-)
 
 # Add debug options
 if (${CMAKE_BUILD_TYPE} STREQUAL "Debug")
@@ -31,7 +26,6 @@ if (${CMAKE_BUILD_TYPE} STREQUAL "Debug")
     include(${CMAKE_SOURCE_DIR}/cmake/debug.cmake)
 endif()
 
-add_executable(${pc_exe} ${srcs})
 
 # All dependencies need to be built with pthread enabled, otherwise
 # wasm linker will error out
@@ -39,9 +33,20 @@ add_compile_options(-pthread)
 
 add_link_options(
     -pthread
-    -sPTHREAD_POOL_SIZE=4
-    -sPROXY_TO_PTHREAD
+    -sPTHREAD_POOL_SIZE=8
 )
+
+# Add dependencies
+include(${CMAKE_SOURCE_DIR}/cmake/dependencies.cmake)
+
+# Add exe
+file(GLOB srcs CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/*.cpp"
+    # CONFIGURE_DEPENDS makes configure dependent on glob expression
+    # so cmake --build reruns configure to pickup new source files
+)
+add_executable(${pc_exe} ${srcs})
 
 target_link_options(
     ${pc_exe}
@@ -50,11 +55,6 @@ target_link_options(
     -sFETCH=1
     -sMIN_WEBGL_VERSION=2
     --emrun
-)
-
-set(
-    CMAKE_EXECUTABLE_SUFFIX
-    ".html"
 )
 
 set_target_properties(
