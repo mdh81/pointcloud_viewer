@@ -73,8 +73,9 @@ namespace point_cloud_viewer {
             checkGlStatus();
             glLinkProgram(*program);
             checkGlStatus();
+            return true;
         }
-        return true;
+        return false;
     }
 
     void Shader::error(GLenum const errorCode, GLuint shaderId, Type const type) {
