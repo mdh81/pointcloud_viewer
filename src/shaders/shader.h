@@ -9,6 +9,7 @@ namespace point_cloud_viewer {
     class Shader {
         public:
             [[nodiscard]] bool load();
+            [[nodiscard]] std::optional<GLuint> getProgram() const { return program; }
 
         private:
             struct Params {
