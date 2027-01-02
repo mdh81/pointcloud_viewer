@@ -2,3 +2,4 @@
 /bld/
 compile_commands.json
 .cache
+nvim.log
