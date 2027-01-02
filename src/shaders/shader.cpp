@@ -2,7 +2,6 @@
 #include "spdlog/spdlog.h"
 #include "GL/gl.h"
 #include "GLES3/gl3.h"
-#include "../util.h"
 #include <expected>
 #include <fstream>
 #include <string_view>
