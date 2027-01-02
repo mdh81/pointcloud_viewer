@@ -1,5 +1,5 @@
 #pragma once
-#include "../util.h"
+#include "common.h"
 #include "GL/gl.h"
 #include <filesystem>
 #include <string_view>
