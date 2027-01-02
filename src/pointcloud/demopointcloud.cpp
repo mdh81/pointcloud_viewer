@@ -1,7 +1,8 @@
 #include <algorithm>
 #include <array>
 #include <ranges>
-#include "demo.h"
+#include <thread>
+#include "demopointcloud.h"
 #include "common.h"
 #include "plane.h"
 #include "spdlog/spdlog.h"
@@ -10,7 +11,7 @@ namespace point_cloud_viewer {
 
 void DemoPointCloud::generate() {
     spdlog::info("{}: Generating demo data in background thread {}",
-                 __PRETTY_FUNCTION__, threadid());
+                 __PRETTY_FUNCTION__, std::this_thread::get_id());
     auto constexpr NumPlanes{6};
     std::array<Plane, NumPlanes> planes{
         Plane{glm::vec3{-1, -1, +1}, glm::vec3{0, 0, +1}},
