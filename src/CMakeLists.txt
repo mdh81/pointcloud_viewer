@@ -80,6 +80,9 @@ target_link_libraries(
     spdlog
 )
 
+# Helps avoid relative paths in sources
+include_directories(${CMAKE_SOURCE_DIR})
+
 if (NOT EXISTS ${CMAKE_SOURCE_DIR}/shaders/point.vert OR 
     NOT EXISTS ${CMAKE_SOURCE_DIR}/shaders/point.frag)
     message(
